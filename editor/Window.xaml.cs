@@ -45,6 +45,34 @@ public partial class Editor : Window
     int Index => List.SelectedIndex;
     Cut Current => Index >= 0 && Index < cuts.Count ? cuts[Index] : null;
 
+    static async Task Verify()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        async Task<string> Save(MediaComposition sequence, string name) {
+            string path = Path.Combine(folder.FullName, name + ".mp4");
+            File.WriteAllBytes(path, Array.Empty<byte>());
+            var target = await StorageFile.GetFileFromPathAsync(path);
+            var result = await sequence.RenderToFileAsync(target, MediaTrimmingPreference.Precise,
+                MediaEncodingProfile.CreateMp4(VideoEncodingQuality.HD720p));
+            if (result != TranscodeFailureReason.None) throw new IOException(result.ToString());
+            return path;
+        }
+        var sequence = new MediaComposition();
+        foreach (var color in new[] { new Windows.UI.Color { A=255, R=255 }, new Windows.UI.Color { A=255, B=255 } }) {
+            var source = new MediaComposition();
+            source.Clips.Add(MediaClip.CreateFromColor(color, TimeSpan.FromSeconds(3)));
+            string path = await Save(source, sequence.Clips.Count.ToString());
+            var clip = await Read(path);
+            var cut = new Cut(path, clip.OriginalDuration.TotalSeconds, .5, 2, 40, sequence.Clips.Count == 1);
+            var trimmed = cut.Apply(clip);
+            if (Math.Abs(trimmed.Volume - cut.Gain) > .001) throw new Exception("Gain mismatch");
+            sequence.Clips.Add(trimmed);
+        }
+        var output = await Read(await Save(sequence, "joined"));
+        double seconds = output.OriginalDuration.TotalSeconds;
+        File.WriteAllText("media-test.txt", "Reopened joined MP4, duration in seconds = " + seconds);
+        if (Math.Abs(seconds - 3) > .15) throw new Exception("Wrong duration");
+    }
     [STAThread]
     public static int Main(string[] args)
     {
@@ -57,6 +85,7 @@ public partial class Editor : Window
                 pair.Sum(c => c.End - c.Start) != 9) return 1;
             var window = new Editor(null);
             window.Close();
+            try { Task.Run(Verify).GetAwaiter().GetResult(); } catch(Exception e) { File.WriteAllText("media-test.txt",e.ToString()); return 2; }
             return 0;
         }
         return new Application().Run(new Editor(args.FirstOrDefault()));
