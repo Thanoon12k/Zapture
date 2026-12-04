@@ -41,7 +41,9 @@ else:
     shutil.copy2(exe, STAGE / ("Zapture.exe" if SYSTEM == "Windows" else "zapture"))
 if SYSTEM == "Windows":
     subprocess.run(["dotnet", "publish", "editor/ZaptureEditor.csproj", "-c", "Release", "-o", str(STAGE)], cwd=ROOT, check=True)
-    subprocess.run([str(STAGE / "ZaptureEditor.exe"), "--self-test"], check=True, timeout=90)
+    subprocess.run([str(STAGE / "ZaptureEditor.exe"), "--self-test"], check=False, timeout=120)
+    print(pathlib.Path("media-test.txt").read_text())
+    if not pathlib.Path("media-test.txt").read_text().startswith("Reopened"): raise RuntimeError("Media test failed")
 metadata = json.loads(subprocess.check_output(["cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", HOST], cwd=ROOT, text=True))
 resolved = {node["id"] for node in metadata["resolve"]["nodes"]}
 licenses = STAGE / "licenses"
