@@ -1,0 +1,56 @@
+<Window x:Class="Zapture.Editor" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Zapture  /  Video editor" Width="1060" Height="700" MinWidth="870" MinHeight="580" WindowStartupLocation="CenterScreen" Background="#F2F5FA" Foreground="#172440" FontSize="14">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Margin" Value="3"/><Setter Property="Padding" Value="11,7"/>
+   <Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#C7D1DF"/>
+  </Style>
+ </Window.Resources>
+ <DockPanel Margin="20">
+  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+   <Button DockPanel.Dock="Right" Name="Export" Click="RenderVideo" Background="#2158C6" Foreground="White" FontWeight="SemiBold">Export MP4</Button>
+   <ComboBox DockPanel.Dock="Right" Name="Quality" SelectedIndex="0" VerticalContentAlignment="Center" Margin="8,3">
+    <ComboBoxItem>1080p HD</ComboBoxItem><ComboBoxItem>720p HD</ComboBoxItem>
+   </ComboBox>
+   <TextBlock FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center">Zapture   /   Video editor</TextBlock>
+  </DockPanel>
+  <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+   <Button Name="Cancel" DockPanel.Dock="Right" Click="CancelExport" Visibility="Collapsed">Cancel export</Button>
+   <TextBlock Name="Status" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">Add videos, then arrange the clips in playback order.</TextBlock>
+  </DockPanel>
+  <DockPanel Name="Workspace">
+   <DockPanel DockPanel.Dock="Left" Width="282" Margin="0,0,18,0">
+    <Button DockPanel.Dock="Top" Click="Import">+  Add videos</Button>
+    <TextBlock DockPanel.Dock="Top" Name="Total" FontWeight="SemiBold" Margin="4,14,0,8"/>
+    <UniformGrid DockPanel.Dock="Bottom" Rows="1">
+     <Button Click="Up">Up</Button><Button Click="Down">Down</Button><Button Click="Remove">Remove</Button>
+    </UniformGrid>
+    <ListBox Name="List" SelectionChanged="SelectClip" BorderBrush="#D3DAE5" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+     <ListBox.ItemTemplate><DataTemplate><StackPanel Margin="7">
+      <TextBlock Text="{Binding Name}" ToolTip="{Binding FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Text="{Binding Summary}" FontSize="12" Margin="0,4,0,0"/>
+     </StackPanel></DataTemplate></ListBox.ItemTemplate>
+    </ListBox>
+   </DockPanel>
+   <DockPanel Name="Controls">
+    <StackPanel DockPanel.Dock="Bottom">
+     <Slider Name="Seek" IsMoveToPointEnabled="True" ValueChanged="SeekChanged" Margin="0,12,0,4"/>
+     <TextBlock Name="Clock" HorizontalAlignment="Center"/>
+     <WrapPanel HorizontalAlignment="Center" Margin="0,6">
+      <Button Click="Play" Name="PlayButton">Play</Button>
+      <Button Click="MarkIn">Set start</Button><Button Click="Split">Split here</Button>
+      <Button Click="MarkOut">Set end</Button><Button Click="ResetTrim">Reset trim</Button>
+     </WrapPanel>
+     <DockPanel Margin="4,8">
+      <TextBlock Name="Level" Width="126" VerticalAlignment="Center"/>
+      <CheckBox DockPanel.Dock="Right" Name="Muted" VerticalAlignment="Center" Click="Mute">Mute clip</CheckBox>
+      <Slider Name="Gain" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="VolumeChanged" Margin="0,0,18,0"/>
+     </DockPanel>
+    </StackPanel>
+    <Border Background="#101722" CornerRadius="6">
+     <MediaElement Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Close" ScrubbingEnabled="True" MediaOpened="Opened" MediaEnded="Ended" MediaFailed="Failed"/>
+    </Border>
+   </DockPanel>
+  </DockPanel>
+ </DockPanel>
+</Window>

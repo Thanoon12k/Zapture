@@ -98,6 +98,11 @@ pub fn run() {
     }
 
     let cfg = Config::load(&util::config_path());
+    if !std::env::args_os().any(|a| a == "--mcp") && cfg.start_with_windows && !autostart::is_enabled() {
+        if let Err(e) = autostart::set(true) {
+            util::alert(&format!("Could not enable Start with Windows: {e}"));
+        }
+    }
     util::set_output_dir(&cfg.output_dir);
     ui::bar::set_preferences(cfg.bar_scale, cfg.recording_dot);
     let lang = match cfg.language {

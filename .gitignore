@@ -6,3 +6,6 @@
 
 __pycache__/
 /zapture-data/
+
+/editor/bin/
+/editor/obj/

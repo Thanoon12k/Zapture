@@ -39,6 +39,9 @@ if SYSTEM == "Darwin":
     subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(app)], check=True)
 else:
     shutil.copy2(exe, STAGE / ("Zapture.exe" if SYSTEM == "Windows" else "zapture"))
+if SYSTEM == "Windows":
+    subprocess.run(["dotnet", "publish", "editor/ZaptureEditor.csproj", "-c", "Release", "-o", str(STAGE)], cwd=ROOT, check=True)
+    subprocess.run([str(STAGE / "ZaptureEditor.exe"), "--self-test"], check=True, timeout=90)
 metadata = json.loads(subprocess.check_output(["cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", HOST], cwd=ROOT, text=True))
 resolved = {node["id"] for node in metadata["resolve"]["nodes"]}
 licenses = STAGE / "licenses"

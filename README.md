@@ -4,13 +4,13 @@
 
 Simple, local screen capture. **Record. Stop. Screenshot.** English UI, no account, no subscription, no advertising, no uploads.
 
-**0.1.0-alpha.2 preview — not yet a finished all-platform release.** Windows has a native Rust/Win32 implementation. Linux/X11 and macOS have experimental Rust desktop adapters requiring FFmpeg. Wayland, Android and iOS capture are not implemented. The first Windows preview was reported working by a user. New settings/dot behavior still needs real-device validation; CPU/RAM benchmarks and macOS capture validation are pending.
+**0.1.0-alpha.3 preview — not yet a finished all-platform release.** Windows has a native Rust/Win32 implementation. Linux/X11 and macOS have experimental Rust desktop adapters requiring FFmpeg. Wayland, Android and iOS capture are not implemented. The first Windows preview was reported working by a user. New settings/dot behavior still needs real-device validation; CPU/RAM benchmarks and macOS capture validation are pending.
 
 ## Current support
 
 | Platform | Implementation | Requirements / limits |
 |---|---|---|
-| Windows 10 2004+ / 11 x64 | Native floating bar, tray menu, MP4 recording, pause/resume, PNG save + copy, region snips, computer/mic/both audio | Uses Windows Media Foundation and WASAPI. No external FFmpeg. N editions need the Media Feature Pack. |
+| Windows 10 2004+ / 11 x64 | Native floating bar, tray menu, MP4 recording, pause/resume, PNG save + copy, region snips, computer/mic/both audio | Uses Windows Media Foundation and WASAPI. Video editor uses Windows media codecs. No external FFmpeg. N editions need the Media Feature Pack. |
 | Linux X11 | Experimental floating panel, whole-display MP4, PNG save + copy, PulseAudio/PipeWire-Pulse computer/mic/both audio | FFmpeg with x11grab, pulse, libx264 and AAC; pactl for automatic output-device selection. Panel is visible in recordings. No global hotkeys/pause yet. |
 | Linux Wayland | UI can launch; capture explicitly blocked | Portal + PipeWire backend is planned. Xwayland is not treated as whole-desktop capture. |
 | macOS | Experimental floating panel, AVFoundation MP4, native interactive screenshot, PNG save + copy | FFmpeg, screen/microphone permissions and device indices. Computer audio currently needs a configured loopback device. No global hotkeys/pause yet. Not notarized. |
@@ -31,7 +31,9 @@ Simple, local screen capture. **Record. Stop. Screenshot.** English UI, no accou
 6. Closing the floating bar hides it. Left/right-click the tray icon to open controls. Choose **Exit** to quit (active recording is finalized first).
 
 Output: `%USERPROFILE%\Videos\Zapture\Recordings` and `Screenshots`.
-Settings: `%LOCALAPPDATA%\Zapture\settings.toml`. Default: 30 FPS, computer audio, no decorative background. Start with Windows is optional and off by default.
+Settings: `%LOCALAPPDATA%\Zapture\settings.toml`. Default: 30 FPS, computer audio, no decorative background. Start with Windows defaults to on at first normal launch, including upgrades without a saved preference. Disable it in Settings or the tray menu before removing the portable app. Signing in opens the recorder without starting a recording.
+
+Choose **Video editor** from the menu. Keep ZaptureEditor.exe beside Zapture.exe. See [editing instructions](docs/release-notes-v0.1.0-alpha.3.md).
 
 ## Linux / macOS previews
 

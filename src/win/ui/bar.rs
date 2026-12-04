@@ -76,6 +76,7 @@ const MENU_AUDIO_BOTH: usize = 13;
 const MENU_LANG_EN: usize = 20;
 const MENU_LANG_ZH: usize = 21;
 const MENU_EXPORT: usize = 30;
+const MENU_EDITOR: usize = 65;
 const MENU_AUTOSTART: usize = 31;
 const MENU_HIGHLIGHT: usize = 32;
 const MENU_AUTOZOOM: usize = 33;
@@ -606,6 +607,12 @@ fn dispatch(cmd: usize) {
         MENU_LANG_EN => app::act_set_lang(LangPref::En),
         MENU_LANG_ZH => app::act_set_lang(LangPref::Zh),
         MENU_EXPORT => app::act_open_export(),
+        MENU_EDITOR => {
+            if let Err(e) = std::process::Command::new(util::exe_dir().join("ZaptureEditor.exe"))
+                .arg(util::videos_dir()).spawn() {
+                util::alert(&format!("Keep ZaptureEditor.exe beside Zapture.exe. {e}"));
+            }
+        }
         MENU_AUTOSTART => app::act_toggle_autostart(),
         MENU_HIGHLIGHT => app::act_toggle_highlight(),
         MENU_AUTOZOOM => app::act_toggle_autozoom(),
@@ -685,6 +692,7 @@ fn tray_menu(bar: HWND) {
         }
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         append(menu, MF_STRING, MENU_SHOWHIDE, "Show / hide floating bar");
+        append(menu, MF_STRING, MENU_EDITOR, "Video editor...");
         append(menu, MF_STRING, MENU_FOLDER, "Open captures folder");
         append(menu, MF_STRING, MENU_CONFIG, "Settings...");
         append(menu, check(autostart::is_enabled()), MENU_AUTOSTART, "Start with Windows");

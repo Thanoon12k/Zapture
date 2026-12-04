@@ -673,7 +673,19 @@ pub fn act_set_caption(edge: crate::config::CaptionEdge, text: String, size: i32
 }
 
 pub fn act_toggle_autostart() {
-    if let Err(e) = crate::win::autostart::toggle() {
+    let previous = crate::win::autostart::is_enabled();
+    let result = with(|a| {
+        let mut next = a.cfg.clone();
+        next.start_with_windows = !previous;
+        crate::win::autostart::set(!previous)?;
+        if let Err(e) = next.save(&util::config_path()) {
+            crate::win::autostart::set(previous)?;
+            return Err(e.to_string());
+        }
+        a.cfg = next;
+        Ok::<(), String>(())
+    });
+    if let Some(Err(e)) = result {
         let lang = lang();
         util::alert(&format!("{}\n{e}", t(lang, Msg::ErrAutostart)));
     }

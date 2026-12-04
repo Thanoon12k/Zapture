@@ -10,7 +10,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use crate::{app,config::parse_hotkey};
 use crate::win::{ui,util};
 const SAVE:usize=1; const CANCEL:usize=2; const BROWSE:usize=3;
-struct Form { hwnd:HWND,font:HFONT,folder:HWND,quality:HWND,fps:HWND,size:HWND,dot:HWND,shot:HWND,record:HWND,keys:[HWND;4] }
+struct Form { hwnd:HWND,font:HFONT,folder:HWND,quality:HWND,fps:HWND,size:HWND,dot:HWND,shot:HWND,record:HWND,startup:HWND,keys:[HWND;4] }
 thread_local! { static FORM:RefCell<Option<Form>>=const { RefCell::new(None) }; }
 pub fn window()->Option<HWND>{FORM.with(|f|f.borrow().as_ref().map(|f|f.hwnd))}
 unsafe fn text(h:HWND)->String {
@@ -62,14 +62,15 @@ pub fn open(){
         let dot=checkbox("Use a floating red dot while recording (click for controls)",225,cfg.recording_dot);
         let shot=checkbox("Open folder and select the file after a screenshot",257,cfg.open_shot_folder);
         let record=checkbox("Open folder and select the file after recording finishes",289,cfg.open_record_folder);
+        let startup=checkbox("Start Zapture when I sign in to Windows",317,crate::win::autostart::is_enabled());
         let shortcuts=[cfg.hk_record,cfg.hk_stop,cfg.hk_shot,cfg.hk_snip];
         let labels=["Record / pause / resume","Stop and save","Screenshot: save + copy","Select screenshot area"];
         let mut keys=[HWND::default();4];
-        for i in 0..4 {let y=330+i as i32*35;label(labels[i],y);keys[i]=child(h,font,k,w!("EDIT"),&shortcuts[i].to_string(),WS_BORDER.0|WS_TABSTOP.0|ES_AUTOHSCROLL as u32,0,220,y-3,330,27);}
-        child(h,font,k,w!("STATIC"),"Examples: F9, Ctrl+Shift+R, Alt+PrintScreen. PNG is always lossless.",0,0,22,472,530,32);
+        for i in 0..4 {let y=356+i as i32*35;label(labels[i],y);keys[i]=child(h,font,k,w!("EDIT"),&shortcuts[i].to_string(),WS_BORDER.0|WS_TABSTOP.0|ES_AUTOHSCROLL as u32,0,220,y-3,330,27);}
+        child(h,font,k,w!("STATIC"),"Examples: F9, Ctrl+Shift+R, Alt+PrintScreen. PNG is always lossless.",0,0,22,493,530,23);
         child(h,font,k,w!("BUTTON"),"Save",WS_TABSTOP.0|BS_DEFPUSHBUTTON as u32,SAVE,350,520,95,30);
         child(h,font,k,w!("BUTTON"),"Cancel",WS_TABSTOP.0,CANCEL,455,520,95,30);
-        FORM.with(|f|*f.borrow_mut()=Some(Form{hwnd:h,font,folder,quality,fps,size,dot,shot,record,keys}));
+        FORM.with(|f|*f.borrow_mut()=Some(Form{hwnd:h,font,folder,quality,fps,size,dot,shot,record,startup,keys}));
         let _=ui::wda_exclude(h);let _=ShowWindow(h,SW_SHOW);let _=SetForegroundWindow(h);
     }
 }
@@ -83,6 +84,7 @@ fn apply()->Result<(),String>{
         next.bitrate_kbps=match selection(f.quality){0=>0,1=>2500,2=>6000,3=>12000,4=>20000,_=>old.bitrate_kbps};
         next.fps=match selection(f.fps){0=>15,1=>24,2=>30,3=>60,_=>old.fps};
         next.bar_scale=[75,100,125,150][selection(f.size).min(3)];
+        next.start_with_windows=checked(f.startup);
         next.recording_dot=checked(f.dot);next.open_shot_folder=checked(f.shot);next.open_record_folder=checked(f.record);
         let mut keys=Vec::new();for edit in f.keys {let value=text(edit);keys.push(parse_hotkey(&value).ok_or_else(||format!("Invalid shortcut: {value}"))?);}
         next.hk_record=keys[0];next.hk_stop=keys[1];next.hk_shot=keys[2];next.hk_snip=keys[3];
@@ -91,7 +93,14 @@ fn apply()->Result<(),String>{
     let probe=dir.join(format!(".zapture-write-test-{}",util::timestamp()));
     let f=std::fs::OpenOptions::new().write(true).create_new(true).open(&probe).map_err(|e|format!("Cannot write to folder: {e}"))?;drop(f);std::fs::remove_file(&probe).map_err(|e|e.to_string())?;
     crate::win::rebind_hotkeys(bar,&next,&old)?;
-    if let Err(e)=next.save(&util::config_path()){let _=crate::win::rebind_hotkeys(bar,&old,&next);return Err(format!("Could not save settings: {e}"));}
+    let previous=crate::win::autostart::is_enabled();
+    if previous!=next.start_with_windows {
+        if let Err(e)=crate::win::autostart::set(next.start_with_windows){
+            let _=crate::win::rebind_hotkeys(bar,&old,&next);
+            return Err(e);
+        }
+    }
+    if let Err(e)=next.save(&util::config_path()){let _=crate::win::rebind_hotkeys(bar,&old,&next);if previous!=next.start_with_windows {crate::win::autostart::set(previous)?;}return Err(format!("Could not save settings: {e}"));}
     util::set_output_dir(&next.output_dir);ui::bar::set_preferences(next.bar_scale,next.recording_dot);
     app::with(|a|a.cfg=next);ui::refresh_all();Ok(())
 }
